@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 from flask import Flask, jsonify
+from sqlalchemy import inspect, text
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from backend.extensions import db
@@ -51,11 +52,18 @@ def create_app(test_config=None):
 
     with app.app_context():
         db.create_all()
+        bin_columns = {column["name"] for column in inspect(db.engine).get_columns("bins")}
+        if "city" not in bin_columns:
+            with db.engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "ALTER TABLE bins ADD COLUMN city "
+                        "VARCHAR(80) NOT NULL DEFAULT 'Hyderabad'"
+                    )
+                )
         if app.config["SEED_DEMO_DATA"]:
             from backend.demo_data import seed_demo_data
-            from backend.models import Bin
 
-            if db.session.query(Bin.id).first() is None:
-                seed_demo_data()
+            seed_demo_data()
 
     return app

@@ -19,6 +19,9 @@ class Bin(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     device_id = db.Column(db.String(64), unique=True, nullable=False, index=True)
     name = db.Column(db.String(120), nullable=False)
+    city = db.Column(
+        db.String(80), nullable=False, default="Hyderabad", server_default="Hyderabad"
+    )
     zone = db.Column(db.String(80), nullable=False, default="Unassigned")
     lat = db.Column(db.Float, nullable=False)
     lon = db.Column(db.Float, nullable=False)
@@ -54,6 +57,7 @@ class Bin(db.Model):
             "id": self.id,
             "device_id": self.device_id,
             "name": self.name,
+            "city": self.city,
             "zone": self.zone,
             "lat": self.lat,
             "lon": self.lon,

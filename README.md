@@ -19,7 +19,9 @@ python run.py
 Open [http://127.0.0.1:5000](http://127.0.0.1:5000). The project overview and
 full internal API reference are available at [http://127.0.0.1:5000/about](http://127.0.0.1:5000/about).
 The first run creates
-`backend/ecoroute.db` and seeds 24 clearly synthetic bins with recent readings.
+`backend/ecoroute.db` and seeds 48 clearly synthetic bins across Hyderabad,
+Bengaluru, and Mumbai with recent readings. Use the dashboard's city selector to
+switch the network shown and route plans.
 Delete that database file to reset the demo. To run without sample records, set
 `SEED_DEMO_DATA=False` in `backend/app.py` before startup.
 
@@ -41,7 +43,9 @@ logic and persistence run locally. Set `ECOROUTE_SECRET_KEY` for deployments.
 - **Route planning:** Selects bins above the fill threshold, with a gas alarm, or
   forecast to fill during the shift; uses angular sweep grouping, nearest-neighbour
   tours, and 2-opt improvement under each truck's weight capacity. Distance uses
-  straight-line haversine estimates, not road-network directions.
+  straight-line haversine estimates, not road-network directions. Each route
+  also provides Google Maps navigation links with the ordered bin stops; routes
+  longer than four stops are split into consecutive navigation segments.
 - **Collections and exports:** Record completed collections, reset the bin's fill
   state, persist plans and activity in SQLite, and download CSV history.
 
@@ -50,7 +54,7 @@ logic and persistence run locally. Set `ECOROUTE_SECRET_KEY` for deployments.
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | GET | `/api/health` | Health check |
-| GET | `/api/dashboard` | Bins, active alerts, readings, and summary |
+| GET | `/api/dashboard?city=Hyderabad` | Selected city's bins, active alerts, readings, and summary |
 | GET / POST | `/api/bins` | List or register bins |
 | POST | `/api/telemetry` | Validate and store a device reading |
 | GET | `/api/predict-fill/<bin_id>` | Forecast time to full |
@@ -61,6 +65,8 @@ logic and persistence run locally. Set `ECOROUTE_SECRET_KEY` for deployments.
 | GET | `/api/export-csv` | Download telemetry, scans, routes, collections, and alerts |
 
 The browser pages are `GET /` (dashboard) and `GET /about` (project and API guide).
+`POST /api/routes/plan` accepts a `city` field; if omitted, it plans Hyderabad.
+Each returned route includes ordered Google Maps navigation segments.
 
 Example telemetry:
 

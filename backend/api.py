@@ -4,11 +4,13 @@ import json
 import math
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlencode
 
 from flask import Blueprint, Response, current_app, jsonify, render_template, request
 from PIL import Image, UnidentifiedImageError
-from sqlalchemy import desc
+from sqlalchemy import desc, or_
 
+from backend.cities import CITY_CENTERS, DEFAULT_CITY
 from backend.extensions import db
 from backend.models import (
     Alert,
@@ -150,17 +152,37 @@ def health():
 
 @api.get("/dashboard")
 def dashboard_data():
-    bins = Bin.query.order_by(Bin.device_id).all()
-    _refresh_offline_alerts(bins)
-    alerts = (
-        Alert.query.filter_by(resolved_at=None)
-        .order_by(desc(Alert.created_at))
-        .limit(20)
-        .all()
+    cities = [
+        city
+        for (city,) in db.session.query(Bin.city).distinct().order_by(Bin.city).all()
+    ]
+    if not cities:
+        cities = [DEFAULT_CITY]
+    requested_city = request.args.get("city")
+    selected_city = requested_city or (
+        DEFAULT_CITY if DEFAULT_CITY in cities else cities[0] if cities else None
     )
+    if requested_city and requested_city not in cities:
+        return _error("Unknown city; choose one of the available demo cities.", 400)
+    if selected_city is None:
+        bins = []
+    else:
+        bins = Bin.query.filter_by(city=selected_city).order_by(Bin.device_id).all()
+    _refresh_offline_alerts(bins)
+    bin_ids = [item.id for item in bins]
+    alert_query = Alert.query.filter_by(resolved_at=None)
+    if bin_ids:
+        alert_query = alert_query.filter(
+            or_(Alert.bin_id.in_(bin_ids), Alert.bin_id.is_(None))
+        )
+    else:
+        alert_query = alert_query.filter(Alert.bin_id.is_(None))
+    alerts = alert_query.order_by(desc(Alert.created_at)).limit(20).all()
     db.session.commit()
     return jsonify(
         {
+            "cities": cities,
+            "selected_city": selected_city,
             "bins": [_serialize_bin(item) for item in bins],
             "alerts": [item.to_dict() for item in alerts],
             "summary": {
@@ -179,9 +201,11 @@ def dashboard_data():
             },
             "recent_readings": [
                 item.to_dict()
-                for item in BinReading.query.order_by(
-                    desc(BinReading.recorded_at)
-                ).limit(36)
+                for item in BinReading.query.filter(
+                    BinReading.bin_id.in_(bin_ids)
+                )
+                .order_by(desc(BinReading.recorded_at))
+                .limit(36)
             ],
         }
     )
@@ -198,6 +222,7 @@ def bins():
         payload = _json_body()
         device_id = payload.get("device_id")
         name = payload.get("name", device_id)
+        city = payload.get("city", DEFAULT_CITY)
         zone = payload.get("zone", "Unassigned")
         if not isinstance(device_id, str) or not device_id.strip() or len(device_id) > 64:
             return _error("device_id must be a non-empty string of at most 64 characters.", 400)
@@ -207,9 +232,12 @@ def bins():
             return _error("name must be a non-empty string of at most 120 characters.", 400)
         if not isinstance(zone, str) or not zone.strip() or len(zone) > 80:
             return _error("zone must be a non-empty string of at most 80 characters.", 400)
+        if not isinstance(city, str) or not city.strip() or len(city) > 80:
+            return _error("city must be a non-empty string of at most 80 characters.", 400)
         waste_bin = Bin(
             device_id=device_id.strip(),
             name=name.strip(),
+            city=city.strip(),
             zone=zone.strip(),
             lat=_number(payload, "lat", minimum=-90, maximum=90),
             lon=_number(payload, "lon", minimum=-180, maximum=180),
@@ -393,6 +421,15 @@ def classify():
 def create_route_plan():
     try:
         payload = _json_body()
+        city = payload.get("city", DEFAULT_CITY)
+        if not isinstance(city, str) or not city.strip() or len(city) > 80:
+            return _error("city must be a non-empty string of at most 80 characters.", 400)
+        city = city.strip()
+        available_cities = {
+            name for (name,) in db.session.query(Bin.city).distinct().all()
+        }
+        if available_cities and city not in available_cities:
+            return _error("Unknown city; choose one of the available demo cities.", 400)
         truck_value = payload.get("truck_count", 2)
         if isinstance(truck_value, bool) or not str(truck_value).isdigit():
             return _error("truck_count must be a whole number.", 400)
@@ -411,13 +448,21 @@ def create_route_plan():
         shift_hours = 8 if shift_hours is None else shift_hours
         if truck_count < 1 or truck_count > 20:
             return _error("truck_count must be between 1 and 20.", 400)
-        depot = payload.get("depot", [17.3850, 78.4867])
+        city_bins = Bin.query.filter_by(city=city).all()
+        default_depot = CITY_CENTERS.get(city)
+        if default_depot is None and city_bins:
+            default_depot = (
+                sum(item.lat for item in city_bins) / len(city_bins),
+                sum(item.lon for item in city_bins) / len(city_bins),
+            )
+        default_depot = default_depot or CITY_CENTERS[DEFAULT_CITY]
+        depot = payload.get("depot", list(default_depot))
         if not isinstance(depot, list) or len(depot) != 2:
             return _error("depot must be a [latitude, longitude] array.", 400)
         depot_lat = _number({"value": depot[0]}, "value", minimum=-90, maximum=90)
         depot_lon = _number({"value": depot[1]}, "value", minimum=-180, maximum=180)
         result = plan_routes(
-            Bin.query.all(),
+            city_bins,
             depot=(depot_lat, depot_lon),
             truck_count=truck_count,
             capacity_kg=capacity_kg,
@@ -425,6 +470,12 @@ def create_route_plan():
             shift_hours=shift_hours,
             gas_alert_ppm=current_app.config["GAS_ALERT_PPM"],
         )
+        result["city"] = city
+        result["depot"] = [depot_lat, depot_lon]
+        for route in result["routes"]:
+            route["navigation_segments"] = _google_maps_navigation_segments(
+                route["stops"]
+            )
         plan = RoutePlan(
             truck_count=truck_count,
             capacity_kg=capacity_kg,
@@ -441,6 +492,28 @@ def create_route_plan():
     except (ValueError, TypeError) as error:
         db.session.rollback()
         return _error(str(error), 400)
+
+
+def _google_maps_navigation_segments(stops):
+    segments = []
+    start = 0
+    while start < len(stops):
+        segment_stops = stops[start : start + 4]
+        params = {
+            "api": "1",
+            "destination": f"{segment_stops[-1]['lat']},{segment_stops[-1]['lon']}",
+            "travelmode": "driving",
+        }
+        if start:
+            previous = stops[start - 1]
+            params["origin"] = f"{previous['lat']},{previous['lon']}"
+        if len(segment_stops) > 1:
+            params["waypoints"] = "|".join(
+                f"{stop['lat']},{stop['lon']}" for stop in segment_stops[:-1]
+            )
+        segments.append(f"https://www.google.com/maps/dir/?{urlencode(params)}")
+        start += 4
+    return segments
 
 
 @api.post("/collections")

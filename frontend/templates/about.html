@@ -78,7 +78,7 @@
             <article><div><span class="module-index">01</span><h3>Smart bin monitoring and alerts</h3></div><p>Each reading updates the latest bin state and creates a timestamped history row. Status is Normal below 70%, Warning from 70% to under 90%, and Critical at 90% or above, or when gas reaches the configured threshold (default 1000 ppm). The app also tracks low battery and offline devices.</p></article>
             <article><div><span class="module-index">02</span><h3>Fill-time prediction</h3></div><p>A cached GradientBoostingRegressor estimates remaining hours from fill percentage, a recent fill-rate estimate, zone, hour, weekday, and temperature. The bundled training data is synthetic; reported holdout metrics are not evidence of field accuracy.</p></article>
             <article><div><span class="module-index">03</span><h3>Waste image classification</h3></div><p>JPG, PNG, and WebP uploads are validated and saved as scan records. If <code>models_store/waste_classifier.joblib</code> exists, the locally trained Kaggle classifier predicts a class. A missing model yields Uncertain/manual review; predictions below 65% confidence never auto-sort.</p></article>
-            <article><div><span class="module-index">04</span><h3>Capacitated route planning</h3></div><p>Bins at/above the requested fill threshold, with a gas alarm, or forecast to fill within the shift are candidates. Angular ordering, nearest-neighbour tour building, and 2-opt improvement create tours that do not exceed each truck's weight capacity. Distances are straight-line haversine estimates, not road routes.</p></article>
+            <article><div><span class="module-index">04</span><h3>Capacitated route planning</h3></div><p>Bins at/above the requested fill threshold, with a gas alarm, or forecast to fill within the shift are candidates. Angular ordering, nearest-neighbour tour building, and 2-opt improvement create tours that do not exceed each truck's weight capacity. Choose Hyderabad, Bengaluru, or Mumbai to isolate the sample network. Route distances are straight-line estimates; Google Maps links navigate the ordered bin stops in segments of up to four.</p></article>
             <article><div><span class="module-index">05</span><h3>Collections and exports</h3></div><p>A pickup record captures the bin, truck, weight, route plan, and stop distance, then resets the bin's current fill and weight to zero. CSV export includes readings, scans, routes, collections, and alerts.</p></article>
           </div>
         </section>
@@ -92,7 +92,7 @@ python scripts/train_waste_classifier.py --dataset data/kaggle</code></pre><p>Th
 python scripts/import_kaggle_telemetry.py --csv data/kaggle/urban_waste_hotspot_dataset.csv --dry-run
 python scripts/import_kaggle_telemetry.py --csv data/kaggle/urban_waste_hotspot_dataset.csv</code></pre></article>
           </div>
-          <div class="notice-box"><b>Default startup:</b> the first run seeds 24 clearly synthetic demo bins and readings so the dashboard is usable without devices or Kaggle downloads. Kaggle imports are optional and use separate <code>KAGGLE-*</code> device IDs.</div>
+          <div class="notice-box"><b>Default startup:</b> the first run seeds 48 clearly synthetic bins across Hyderabad, Bengaluru, and Mumbai so the dashboard is usable without devices or Kaggle downloads. Kaggle imports are optional and use separate <code>KAGGLE-*</code> device IDs.</div>
         </section>
 
         <section class="about-section" id="api-reference">
@@ -103,13 +103,13 @@ python scripts/import_kaggle_telemetry.py --csv data/kaggle/urban_waste_hotspot_
               <thead><tr><th>Method</th><th>Path</th><th>Purpose / input</th><th>Success</th></tr></thead>
               <tbody>
                 <tr><td><span class="method get">GET</span></td><td><code>/api/health</code></td><td>Service health check.</td><td><code>200</code> status object.</td></tr>
-                <tr><td><span class="method get">GET</span></td><td><code>/api/dashboard</code></td><td>Bin states, summary, recent readings, and active alerts for the dashboard.</td><td><code>200</code> dashboard object.</td></tr>
+                <tr><td><span class="method get">GET</span></td><td><code>/api/dashboard?city=Hyderabad</code></td><td>Bin states, summary, recent readings, and active alerts for one city. Returns available <code>cities</code> and <code>selected_city</code>.</td><td><code>200</code> city dashboard object.</td></tr>
                 <tr><td><span class="method get">GET</span></td><td><code>/api/bins</code></td><td>List registered bins with status and online state.</td><td><code>200</code> <code>{ "bins": [...] }</code>.</td></tr>
-                <tr><td><span class="method post">POST</span></td><td><code>/api/bins</code></td><td>Register JSON <code>device_id, lat, lon</code>; optional <code>name, zone, capacity_kg</code>.</td><td><code>201</code> new bin; <code>409</code> duplicate device.</td></tr>
+                <tr><td><span class="method post">POST</span></td><td><code>/api/bins</code></td><td>Register JSON <code>device_id, lat, lon</code>; optional <code>name, city, zone, capacity_kg</code>.</td><td><code>201</code> new bin; <code>409</code> duplicate device.</td></tr>
                 <tr><td><span class="method post">POST</span></td><td><code>/api/telemetry</code></td><td>JSON reading; requires <code>device_id, fill_pct, weight_kg, gas_ppm, battery_v</code>; optional <code>lid_open, lat, lon, ts</code>.</td><td><code>201</code> reading + latest bin; <code>400</code> invalid data; <code>404</code> unknown device.</td></tr>
                 <tr><td><span class="method get">GET</span></td><td><code>/api/predict-fill/&lt;bin_id&gt;</code></td><td>Forecast hours-to-full for one registered bin.</td><td><code>200</code> forecast and synthetic-model metrics; <code>404</code> missing bin.</td></tr>
                 <tr><td><span class="method post">POST</span></td><td><code>/api/classify</code></td><td>Multipart form: required image field <code>image</code> (JPG/PNG/WebP, max 10 MB); optional integer <code>bin_id</code>.</td><td><code>201</code> saved scan, class, confidence, compartment, and auto-sort flag; <code>400</code> invalid upload.</td></tr>
-                <tr><td><span class="method post">POST</span></td><td><code>/api/routes/plan</code></td><td>JSON optional <code>truck_count</code> (2), <code>capacity_kg</code> (600), <code>fill_threshold</code> (70), <code>shift_hours</code> (8), <code>depot</code> ([lat, lon]).</td><td><code>201</code> persisted route plan with stops, distance, fuel, and CO₂ estimates.</td></tr>
+                <tr><td><span class="method post">POST</span></td><td><code>/api/routes/plan</code></td><td>JSON optional <code>city</code> (Hyderabad), <code>truck_count</code> (2), <code>capacity_kg</code> (600), <code>fill_threshold</code> (70), <code>shift_hours</code> (8), <code>depot</code> ([lat, lon]).</td><td><code>201</code> persisted city-specific route plan with ordered stops, Google Maps navigation segments, distance, fuel, and CO₂ estimates.</td></tr>
                 <tr><td><span class="method post">POST</span></td><td><code>/api/collections</code></td><td>JSON required <code>bin_id</code>; optional <code>truck_id, route_plan_id, weight_kg</code>.</td><td><code>201</code> collection record and reset bin; invalid plan/stop returns <code>400</code>.</td></tr>
                 <tr><td><span class="method get">GET</span></td><td><code>/api/alerts</code></td><td>Active alerts by default; pass <code>?active=false</code> to include resolved alerts.</td><td><code>200</code> alert list.</td></tr>
                 <tr><td><span class="method get">GET</span></td><td><code>/api/export-csv</code></td><td>Download all telemetry, scan, route, collection, and alert history.</td><td><code>200 text/csv</code> attachment.</td></tr>
@@ -123,13 +123,13 @@ python scripts/import_kaggle_telemetry.py --csv data/kaggle/urban_waste_hotspot_
           <h3 class="example-title">Route plan example</h3>
           <pre><code>curl -X POST http://127.0.0.1:5000/api/routes/plan `
   -H "Content-Type: application/json" `
-  -d '{"truck_count":2,"capacity_kg":600,"fill_threshold":70,"shift_hours":8,"depot":[17.385,78.4867]}'</code></pre>
+  -d '{"city":"Bengaluru","truck_count":2,"capacity_kg":600,"fill_threshold":70,"shift_hours":8}'</code></pre>
         </section>
 
         <section class="about-section" id="database">
           <div class="section-title"><span>06</span><div><p class="eyebrow">PERSISTENCE</p><h2>SQLite data model</h2></div></div>
           <div class="db-grid">
-            <article><code>bins</code><p>Device identity, zone, GPS, capacity, latest sensor state, last-seen timestamp.</p></article>
+            <article><code>bins</code><p>Device identity, city, zone, GPS, capacity, latest sensor state, last-seen timestamp.</p></article>
             <article><code>bin_readings</code><p>Timestamped fill, weight, gas, lid, battery, and coordinates linked to a bin.</p></article>
             <article><code>waste_scans</code><p>Uploaded filename, predicted class/confidence, compartment, model, and review status.</p></article>
             <article><code>route_plans</code><p>Planner settings, serialized stops, distance, fuel, and estimated CO₂.</p></article>

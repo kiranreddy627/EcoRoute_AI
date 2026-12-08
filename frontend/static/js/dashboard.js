@@ -1,4 +1,4 @@
-const state = { bins: [], alerts: [], map: null, markers: [], chart: null, latestPlan: null };
+const state = { bins: [], alerts: [], map: null, markers: [], chart: null, latestPlan: null, city: "" };
 const $ = (selector) => document.querySelector(selector);
 
 function showToast(message, isError = false) {
@@ -129,9 +129,13 @@ function renderAlerts() {
 }
 
 async function refreshDashboard() {
-  const data = await api("/api/dashboard");
+  const query = state.city ? `?city=${encodeURIComponent(state.city)}` : "";
+  const data = await api(`/api/dashboard${query}`);
+  state.city = data.selected_city || "";
   state.bins = data.bins;
   state.alerts = data.alerts;
+  $("#city-select").innerHTML = data.cities.map((city) => `<option value="${escapeHtml(city)}">${escapeHtml(city)}</option>`).join("");
+  $("#city-select").value = state.city;
   $("#kpi-bins").textContent = data.summary.total_bins;
   $("#kpi-critical").textContent = data.bins.filter((bin) => bin.fill_pct >= 70 || bin.gas_ppm >= 1000).length;
   renderBins();
@@ -143,17 +147,20 @@ function renderRoute(plan) {
   state.latestPlan = plan;
   $("#kpi-distance").textContent = `${plan.total_distance_km.toFixed(1)} km`;
   const routeSummaries = plan.routes.map((route) => {
-    const stops = route.stops.map((stop) => escapeHtml(stop.device_id)).join(" → ");
-    return `<div><b>${escapeHtml(route.truck_id)}</b>: ${stops || "No assigned stops"} · ${route.load_kg} / ${route.capacity_kg} kg · ${route.distance_km} km</div>`;
+    const stops = route.stops.map((stop, index) => `${index + 1}. ${escapeHtml(stop.device_id)}`).join(" → ");
+    const navigation = (route.navigation_segments || []).map((url, index) =>
+      `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${index ? `Continue ${index + 1}` : "Navigate"} ↗</a>`
+    ).join("");
+    return `<div class="route-summary"><div><b>${escapeHtml(route.truck_id)}</b>: ${stops || "No assigned stops"} · ${route.load_kg} / ${route.capacity_kg} kg · ${route.distance_km} km</div><div class="route-navigation">${navigation}</div></div>`;
   });
-  $("#route-result").innerHTML = `<b>${plan.visited_bins} bins assigned</b> · ${plan.unassigned_bin_ids.length} unassigned · ${plan.total_distance_km} km · ${plan.fuel_l} L fuel · ${plan.co2_kg} kg CO₂${routeSummaries.length ? `<hr>${routeSummaries.join("")}` : ""}<small> · ${escapeHtml(plan.distance_basis)}</small>`;
+  $("#route-result").innerHTML = `<b>${escapeHtml(plan.city || state.city)}</b> · ${plan.visited_bins} bins assigned · ${plan.unassigned_bin_ids.length} unassigned · ${plan.total_distance_km} km · ${plan.fuel_l} L fuel · ${plan.co2_kg} kg CO₂${routeSummaries.length ? `<hr>${routeSummaries.join("")}` : ""}<small> · ${escapeHtml(plan.distance_basis)}</small>`;
   $("#route-result").classList.remove("hidden");
   if (state.map && plan.routes.length) {
     state.map.eachLayer((layer) => {
       if (layer instanceof L.Polyline && !(layer instanceof L.Polygon)) state.map.removeLayer(layer);
     });
     plan.routes.forEach((route, index) => {
-      const points = [[17.385, 78.4867], ...route.stops.map((stop) => [stop.lat, stop.lon]), [17.385, 78.4867]];
+      const points = [plan.depot, ...route.stops.map((stop) => [stop.lat, stop.lon]), plan.depot];
       L.polyline(points, { color: ["#327b53", "#d18b3b", "#527fbd"][index % 3], weight: 3, opacity: 0.75, dashArray: "6 5" }).addTo(state.map);
     });
   }
@@ -189,6 +196,7 @@ $("#register-form").addEventListener("submit", async (event) => {
   const values = Object.fromEntries(new FormData(event.currentTarget));
   values.lat = Number(values.lat);
   values.lon = Number(values.lon);
+  values.city = state.city;
   try {
     await api("/api/bins", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values) });
     event.currentTarget.reset();
@@ -204,11 +212,24 @@ $("#route-form").addEventListener("submit", async (event) => {
   values.truck_count = Number(values.truck_count);
   values.capacity_kg = Number(values.capacity_kg);
   values.fill_threshold = Number(values.fill_threshold);
+  values.city = state.city;
   try {
     const result = await api("/api/routes/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values) });
     renderRoute(result.route_plan);
     showToast("Routes optimized and saved.");
   } catch (error) { showToast(error.message, true); }
+});
+
+$("#city-select").addEventListener("change", () => {
+  state.city = $("#city-select").value;
+  state.latestPlan = null;
+  $("#route-result").classList.add("hidden");
+  if (state.map) {
+    state.map.eachLayer((layer) => {
+      if (layer instanceof L.Polyline && !(layer instanceof L.Polygon)) state.map.removeLayer(layer);
+    });
+  }
+  refreshDashboard().catch((error) => showToast(error.message, true));
 });
 
 $("#plan-top-button").addEventListener("click", () => {

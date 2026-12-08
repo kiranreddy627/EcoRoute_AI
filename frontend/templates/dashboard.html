@@ -55,10 +55,13 @@
             <h1>Good morning, Dispatcher <span>✳</span></h1>
             <p class="subheading">Your city at a glance. Smarter pickups start here.</p>
           </div>
-          <button class="primary-button" id="plan-top-button"><span>＋</span> Plan a collection</button>
+          <div class="heading-actions">
+            <label class="city-picker">DEMO CITY<select id="city-select" aria-label="Select demo city"></select></label>
+            <button class="primary-button" id="plan-top-button"><span>＋</span> Plan a collection</button>
+          </div>
         </section>
 
-        <div class="demo-notice"><span>ⓘ</span><span><b>Simulation environment</b> — readings and model metrics are demo data, not live device measurements.</span></div>
+        <div class="demo-notice"><span>ⓘ</span><span><b>Simulation environment</b> — switch between Hyderabad, Bengaluru, and Mumbai sample networks; readings are not live device measurements.</span></div>
 
         <section class="kpi-grid" aria-label="Network summary">
           <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon green-icon">⌖</span><span class="kpi-period">NETWORK</span></div><div class="kpi-value" id="kpi-bins">—</div><div class="kpi-caption">Bins monitored <span class="trend neutral">● online / registered</span></div></article>

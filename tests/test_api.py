@@ -1,4 +1,6 @@
+import sqlite3
 from io import BytesIO
+from urllib.parse import parse_qs, urlparse
 
 from PIL import Image
 
@@ -121,6 +123,98 @@ def test_route_plan_respects_truck_capacity_and_collection_resets_bin():
     with app.app_context():
         assert RoutePlan.query.count() == 1
         assert CollectionLog.query.count() == 1
+
+
+def test_city_switch_filters_bins_and_google_maps_follows_stop_order():
+    app = create_app(
+        {
+            "TESTING": True,
+            "SQLALCHEMY_DATABASE_URI": "sqlite://",
+            "SEED_DEMO_DATA": True,
+            "WASTE_MODEL_PATH": "missing-waste-model.joblib",
+        }
+    )
+    client = app.test_client()
+
+    dashboard = client.get("/api/dashboard?city=Bengaluru")
+
+    assert dashboard.status_code == 200
+    assert dashboard.json["selected_city"] == "Bengaluru"
+    assert set(dashboard.json["cities"]) == {"Bengaluru", "Hyderabad", "Mumbai"}
+    assert len(dashboard.json["bins"]) == 12
+    assert {item["city"] for item in dashboard.json["bins"]} == {"Bengaluru"}
+
+    response = client.post(
+        "/api/routes/plan",
+        json={
+            "city": "Bengaluru",
+            "truck_count": 1,
+            "capacity_kg": 2000,
+            "fill_threshold": 0,
+            "shift_hours": 0,
+        },
+    )
+
+    assert response.status_code == 201
+    plan = response.json["route_plan"]
+    assert plan["city"] == "Bengaluru"
+    assert plan["depot"] == [12.9716, 77.5946]
+    route = plan["routes"][0]
+    assert len(route["stops"]) == 12
+    assert len(route["navigation_segments"]) == 3
+    first_segment = parse_qs(urlparse(route["navigation_segments"][0]).query)
+    assert first_segment["destination"] == [
+        f"{route['stops'][3]['lat']},{route['stops'][3]['lon']}"
+    ]
+    assert first_segment["waypoints"] == [
+        "|".join(f"{stop['lat']},{stop['lon']}" for stop in route["stops"][:3])
+    ]
+    assert client.get("/api/dashboard?city=Atlantis").status_code == 400
+
+
+def test_existing_database_migrates_bins_to_hyderabad_city(tmp_path):
+    database_path = tmp_path / "legacy.sqlite"
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            """
+            CREATE TABLE bins (
+                id INTEGER PRIMARY KEY,
+                device_id VARCHAR(64) NOT NULL UNIQUE,
+                name VARCHAR(120) NOT NULL,
+                zone VARCHAR(80) NOT NULL,
+                lat FLOAT NOT NULL,
+                lon FLOAT NOT NULL,
+                capacity_kg FLOAT NOT NULL,
+                fill_pct FLOAT NOT NULL,
+                weight_kg FLOAT NOT NULL,
+                gas_ppm FLOAT NOT NULL,
+                lid_open BOOLEAN NOT NULL,
+                battery_v FLOAT NOT NULL,
+                last_seen_at DATETIME,
+                created_at DATETIME NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            "INSERT INTO bins (device_id, name, zone, lat, lon, capacity_kg, "
+            "fill_pct, weight_kg, gas_ppm, lid_open, battery_v, created_at) "
+            "VALUES ('BIN-OLD', 'Legacy bin', 'Market', 17.38, 78.48, 120, "
+            "50, 60, 200, 0, 4, CURRENT_TIMESTAMP)"
+        )
+
+    app = create_app(
+        {
+            "TESTING": True,
+            "SQLALCHEMY_DATABASE_URI": f"sqlite:///{database_path.as_posix()}",
+            "SEED_DEMO_DATA": False,
+            "WASTE_MODEL_PATH": "missing-waste-model.joblib",
+        }
+    )
+
+    with app.app_context():
+        migrated_bin = Bin.query.filter_by(device_id="BIN-OLD").one()
+        assert migrated_bin.city == "Hyderabad"
+        assert migrated_bin.name == "Legacy bin"
 
 
 def test_classification_without_trained_model_never_auto_sorts():
