@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10251d">
+    <title>About EcoRoute AI | Project and API guide</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/about.css') }}">
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <a class="brand" href="/">
+          <span class="brand-mark">E</span>
+          <span><strong>EcoRoute</strong><small>SMART CITY OPERATIONS</small></span>
+        </a>
+        <div class="workspace-label">WORKSPACE</div>
+        <nav class="navigation" aria-label="Main navigation">
+          <a class="nav-link" href="/"><span>◫</span> Dashboard</a>
+          <a class="nav-link" href="/#bin-network"><span>⌖</span> Bin network</a>
+          <a class="nav-link" href="/#route-planner"><span>⌁</span> Route planner</a>
+          <a class="nav-link" href="/#waste-scan"><span>◇</span> Waste sorting</a>
+          <a class="nav-link active" href="/about"><span>ⓘ</span> About &amp; API</a>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="sync-card"><span class="pulse"></span><span><b>Project guide</b><small>Architecture and endpoints</small></span></div>
+          <a class="export-link" href="/api/export-csv" download="ecoroute_history.csv">↓ &nbsp; Export collection history</a>
+          <div class="profile"><span class="avatar">EC</span><span><b>City operations</b><small>Dispatcher workspace</small></span><span class="profile-menu">···</span></div>
+        </div>
+      </aside>
+
+      <main class="main-content about-main">
+        <header class="topbar">
+          <div class="breadcrumb"><a href="/">Operations</a> <span>/</span> <b>About &amp; API</b></div>
+          <div class="top-actions"><a class="quiet-button export-button" href="/api/export-csv" download="ecoroute_history.csv">↓ Export CSV</a><a class="primary-button about-dashboard-link" href="/">Open dashboard ↗</a></div>
+        </header>
+
+        <section class="about-hero">
+          <p class="eyebrow">PROJECT GUIDE · API REFERENCE</p>
+          <h1>How EcoRoute AI works</h1>
+          <p>One operations platform for connected waste bins, image-assisted sorting, fill forecasts, demand-based collection routes, and traceable history.</p>
+          <div class="about-tags"><span>Flask</span><span>SQLite</span><span>Scikit-learn</span><span>Leaflet</span><span>Chart.js</span><span>REST / JSON</span></div>
+        </section>
+
+        <nav class="about-toc" aria-label="On this page">
+          <a href="#overview">Overview</a><a href="#architecture">Data flow</a><a href="#modules">Modules</a><a href="#data-sources">Data and Kaggle</a><a href="#api-reference">API reference</a><a href="#database">Database</a><a href="#limits">Limitations</a>
+        </nav>
+
+        <section class="about-section" id="overview">
+          <div class="section-title"><span>01</span><div><p class="eyebrow">PURPOSE</p><h2>Project overview</h2></div></div>
+          <p>EcoRoute AI demonstrates how a city can monitor fill level and sensor health, identify when a bin needs service, plan collection tours within truck capacity, and keep an auditable record of readings and pickups. It is an operational prototype—not a connection to deployed municipal equipment.</p>
+          <div class="about-cards three">
+            <article><span class="about-card-icon">⌖</span><h3>Monitor</h3><p>Register bins and accept validated REST telemetry for fill, weight, gas, battery, lid state, and GPS.</p></article>
+            <article><span class="about-card-icon">◇</span><h3>Understand</h3><p>Forecast time-to-full and classify uploaded waste images when a trained local model is available.</p></article>
+            <article><span class="about-card-icon">⌁</span><h3>Collect</h3><p>Assign bins to capacity-constrained truck routes and record completed collections.</p></article>
+          </div>
+        </section>
+
+        <section class="about-section" id="architecture">
+          <div class="section-title"><span>02</span><div><p class="eyebrow">SYSTEM ARCHITECTURE</p><h2>End-to-end data flow</h2></div></div>
+          <div class="flow-list">
+            <article><b>1</b><div><h3>Devices and operators send data</h3><p>An ESP32 or simulator posts JSON to <code>POST /api/telemetry</code>. Operators can register bins through the API or dashboard. MQTT hardware is not wired into this prototype.</p></div></article>
+            <article><b>2</b><div><h3>Flask validates and persists</h3><p>The API validates payload types and ranges, updates the current bin state, records a reading in SQLite, and opens or resolves threshold alerts.</p></div></article>
+            <article><b>3</b><div><h3>Services generate decisions</h3><p>Scikit-learn estimates hours-to-full; the route planner selects service candidates and groups them by truck capacity; image scans use the optional local model.</p></div></article>
+            <article><b>4</b><div><h3>The dashboard and exports present results</h3><p>The browser fetches dashboard JSON, draws bin markers and fill charts, submits route plans and image uploads, and downloads history as CSV.</p></div></article>
+          </div>
+          <div class="notice-box"><b>Transport and deployment:</b> the current app exposes local HTTP REST endpoints and runs with Flask's development server. MQTT, HTTPS termination, user authentication, and a production WSGI server must be configured separately before deployment.</div>
+        </section>
+
+        <section class="about-section" id="modules">
+          <div class="section-title"><span>03</span><div><p class="eyebrow">APPLICATION MODULES</p><h2>What each module does</h2></div></div>
+          <div class="module-list">
+            <article><div><span class="module-index">01</span><h3>Smart bin monitoring and alerts</h3></div><p>Each reading updates the latest bin state and creates a timestamped history row. Status is Normal below 70%, Warning from 70% to under 90%, and Critical at 90% or above, or when gas reaches the configured threshold (default 1000 ppm). The app also tracks low battery and offline devices.</p></article>
+            <article><div><span class="module-index">02</span><h3>Fill-time prediction</h3></div><p>A cached GradientBoostingRegressor estimates remaining hours from fill percentage, a recent fill-rate estimate, zone, hour, weekday, and temperature. The bundled training data is synthetic; reported holdout metrics are not evidence of field accuracy.</p></article>
+            <article><div><span class="module-index">03</span><h3>Waste image classification</h3></div><p>JPG, PNG, and WebP uploads are validated and saved as scan records. If <code>models_store/waste_classifier.joblib</code> exists, the locally trained Kaggle classifier predicts a class. A missing model yields Uncertain/manual review; predictions below 65% confidence never auto-sort.</p></article>
+            <article><div><span class="module-index">04</span><h3>Capacitated route planning</h3></div><p>Bins at/above the requested fill threshold, with a gas alarm, or forecast to fill within the shift are candidates. Angular ordering, nearest-neighbour tour building, and 2-opt improvement create tours that do not exceed each truck's weight capacity. Distances are straight-line haversine estimates, not road routes.</p></article>
+            <article><div><span class="module-index">05</span><h3>Collections and exports</h3></div><p>A pickup record captures the bin, truck, weight, route plan, and stop distance, then resets the bin's current fill and weight to zero. CSV export includes readings, scans, routes, collections, and alerts.</p></article>
+          </div>
+        </section>
+
+        <section class="about-section" id="data-sources">
+          <div class="section-title"><span>04</span><div><p class="eyebrow">DATA PROVENANCE</p><h2>Demo data and Kaggle integration</h2></div></div>
+          <div class="source-grid">
+            <article class="source-card"><span class="source-label">IMAGE TRAINING · CC BY 4.0</span><h3>New Trash Classification Dataset</h3><p><a href="https://www.kaggle.com/datasets/glhdamar/new-trash-classfication-dataset" target="_blank" rel="noreferrer">Kaggle dataset by Damar Galih ↗</a></p><p>Locally downloaded labeled images train the classifier. Organic maps to Wet-Organic, e-waste maps to Hazardous, recyclables keep their supported material class, and textile/trash map to Uncertain. The app does not download data or contact Kaggle during scans.</p><pre><code>kaggle datasets download -d glhdamar/new-trash-classfication-dataset -p data/kaggle --unzip
+python scripts/train_waste_classifier.py --dataset data/kaggle</code></pre><p>The model is saved locally at <code>models_store/waste_classifier.joblib</code>. Keep Kaggle credentials and downloaded data out of source control.</p></article>
+            <article class="source-card"><span class="source-label">SENSOR CSV · CC0</span><h3>Waste Management Dataset</h3><p><a href="https://www.kaggle.com/datasets/commcollabs/waste-management-dataset" target="_blank" rel="noreferrer">Kaggle dataset by commcollabs ↗</a></p><p>The optional importer maps bin ID, zone, coordinates, fill, weight, and available battery/gas columns into SQLite. If timestamps are absent, it imports one current snapshot per bin instead of inventing a time series. Odour intensity is not treated as gas ppm.</p><pre><code>kaggle datasets download -d commcollabs/waste-management-dataset -p data/kaggle --unzip
+python scripts/import_kaggle_telemetry.py --csv data/kaggle/urban_waste_hotspot_dataset.csv --dry-run
+python scripts/import_kaggle_telemetry.py --csv data/kaggle/urban_waste_hotspot_dataset.csv</code></pre></article>
+          </div>
+          <div class="notice-box"><b>Default startup:</b> the first run seeds 24 clearly synthetic demo bins and readings so the dashboard is usable without devices or Kaggle downloads. Kaggle imports are optional and use separate <code>KAGGLE-*</code> device IDs.</div>
+        </section>
+
+        <section class="about-section" id="api-reference">
+          <div class="section-title"><span>05</span><div><p class="eyebrow">INTERNAL REST API</p><h2>Endpoints and payloads</h2></div></div>
+          <p class="api-intro">Base URL: <code>http://127.0.0.1:5000</code> · JSON endpoints return <code>application/json</code> unless noted. This local prototype has no authentication; do not expose it directly to the public internet.</p>
+          <div class="api-table-wrap">
+            <table class="api-table">
+              <thead><tr><th>Method</th><th>Path</th><th>Purpose / input</th><th>Success</th></tr></thead>
+              <tbody>
+                <tr><td><span class="method get">GET</span></td><td><code>/api/health</code></td><td>Service health check.</td><td><code>200</code> status object.</td></tr>
+                <tr><td><span class="method get">GET</span></td><td><code>/api/dashboard</code></td><td>Bin states, summary, recent readings, and active alerts for the dashboard.</td><td><code>200</code> dashboard object.</td></tr>
+                <tr><td><span class="method get">GET</span></td><td><code>/api/bins</code></td><td>List registered bins with status and online state.</td><td><code>200</code> <code>{ "bins": [...] }</code>.</td></tr>
+                <tr><td><span class="method post">POST</span></td><td><code>/api/bins</code></td><td>Register JSON <code>device_id, lat, lon</code>; optional <code>name, zone, capacity_kg</code>.</td><td><code>201</code> new bin; <code>409</code> duplicate device.</td></tr>
+                <tr><td><span class="method post">POST</span></td><td><code>/api/telemetry</code></td><td>JSON reading; requires <code>device_id, fill_pct, weight_kg, gas_ppm, battery_v</code>; optional <code>lid_open, lat, lon, ts</code>.</td><td><code>201</code> reading + latest bin; <code>400</code> invalid data; <code>404</code> unknown device.</td></tr>
+                <tr><td><span class="method get">GET</span></td><td><code>/api/predict-fill/&lt;bin_id&gt;</code></td><td>Forecast hours-to-full for one registered bin.</td><td><code>200</code> forecast and synthetic-model metrics; <code>404</code> missing bin.</td></tr>
+                <tr><td><span class="method post">POST</span></td><td><code>/api/classify</code></td><td>Multipart form: required image field <code>image</code> (JPG/PNG/WebP, max 10 MB); optional integer <code>bin_id</code>.</td><td><code>201</code> saved scan, class, confidence, compartment, and auto-sort flag; <code>400</code> invalid upload.</td></tr>
+                <tr><td><span class="method post">POST</span></td><td><code>/api/routes/plan</code></td><td>JSON optional <code>truck_count</code> (2), <code>capacity_kg</code> (600), <code>fill_threshold</code> (70), <code>shift_hours</code> (8), <code>depot</code> ([lat, lon]).</td><td><code>201</code> persisted route plan with stops, distance, fuel, and CO₂ estimates.</td></tr>
+                <tr><td><span class="method post">POST</span></td><td><code>/api/collections</code></td><td>JSON required <code>bin_id</code>; optional <code>truck_id, route_plan_id, weight_kg</code>.</td><td><code>201</code> collection record and reset bin; invalid plan/stop returns <code>400</code>.</td></tr>
+                <tr><td><span class="method get">GET</span></td><td><code>/api/alerts</code></td><td>Active alerts by default; pass <code>?active=false</code> to include resolved alerts.</td><td><code>200</code> alert list.</td></tr>
+                <tr><td><span class="method get">GET</span></td><td><code>/api/export-csv</code></td><td>Download all telemetry, scan, route, collection, and alert history.</td><td><code>200 text/csv</code> attachment.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3 class="example-title">Telemetry example</h3>
+          <pre><code>curl -X POST http://127.0.0.1:5000/api/telemetry `
+  -H "Content-Type: application/json" `
+  -d '{"device_id":"BIN-023","fill_pct":88,"weight_kg":105.6,"gas_ppm":410,"battery_v":3.92,"lid_open":false,"lat":17.385,"lon":78.4867}'</code></pre>
+          <h3 class="example-title">Route plan example</h3>
+          <pre><code>curl -X POST http://127.0.0.1:5000/api/routes/plan `
+  -H "Content-Type: application/json" `
+  -d '{"truck_count":2,"capacity_kg":600,"fill_threshold":70,"shift_hours":8,"depot":[17.385,78.4867]}'</code></pre>
+        </section>
+
+        <section class="about-section" id="database">
+          <div class="section-title"><span>06</span><div><p class="eyebrow">PERSISTENCE</p><h2>SQLite data model</h2></div></div>
+          <div class="db-grid">
+            <article><code>bins</code><p>Device identity, zone, GPS, capacity, latest sensor state, last-seen timestamp.</p></article>
+            <article><code>bin_readings</code><p>Timestamped fill, weight, gas, lid, battery, and coordinates linked to a bin.</p></article>
+            <article><code>waste_scans</code><p>Uploaded filename, predicted class/confidence, compartment, model, and review status.</p></article>
+            <article><code>route_plans</code><p>Planner settings, serialized stops, distance, fuel, and estimated CO₂.</p></article>
+            <article><code>collection_logs</code><p>Collected bin, assigned truck/plan, collected weight, and stop distance.</p></article>
+            <article><code>alerts</code><p>Overflow, gas, low-battery, offline, and hazardous-item alert lifecycle.</p></article>
+          </div>
+          <p class="database-note">The database file is <code>backend/ecoroute.db</code>. It is created automatically. The application uses <code>db.create_all()</code> for initial tables; schema changes to existing production databases should use a migration before deployment.</p>
+        </section>
+
+        <section class="about-section" id="limits">
+          <div class="section-title"><span>07</span><div><p class="eyebrow">IMPORTANT NOTES</p><h2>Prototype limits and safe operation</h2></div></div>
+          <ul class="limits-list">
+            <li>Demo readings and fill-model training data are synthetic. Prediction scores are not real-world performance claims.</li>
+            <li>Road routing is not connected; distance, fuel (0.4 L/km), and CO₂ (2.68 kg/L) are estimates from straight-line distances.</li>
+            <li>Images need a locally trained model for meaningful predictions. The Kaggle model is a baseline; verify it on representative local waste images before relying on classifications.</li>
+            <li>No camera images are stored; scan rows retain metadata and the uploaded filename only. No servo is physically controlled by this web app.</li>
+            <li>The local Flask server is not production hardened: configure authentication, HTTPS, a production WSGI server, backups, upload controls, and appropriate retention policies before deployment.</li>
+            <li>Do not commit Kaggle API credentials, downloaded datasets, trained model files, or the SQLite database.</li>
+          </ul>
+        </section>
+
+        <footer class="about-footer"><span>EcoRoute AI · Project and API guide</span><a href="/">← Back to dashboard</a><a href="/api/health">API health ↗</a></footer>
+      </main>
+    </div>
+  </body>
+</html>

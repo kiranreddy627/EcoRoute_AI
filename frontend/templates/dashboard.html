@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10251d">
+    <title>EcoRoute AI | Smart collection operations</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script defer src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <a class="brand" href="/">
+          <span class="brand-mark">E</span>
+          <span><strong>EcoRoute</strong><small>SMART CITY OPERATIONS</small></span>
+        </a>
+        <div class="workspace-label">WORKSPACE</div>
+        <nav class="navigation" aria-label="Main navigation">
+          <a class="nav-link active" href="#overview"><span>◫</span> Overview</a>
+          <a class="nav-link" href="#bin-network"><span>⌖</span> Bin network</a>
+          <a class="nav-link" href="#route-planner"><span>⌁</span> Route planner</a>
+          <a class="nav-link" href="#waste-scan"><span>◇</span> Waste sorting</a>
+          <a class="nav-link" href="#alerts"><span>◉</span> Alerts <b id="nav-alert-count">0</b></a>
+          <a class="nav-link" href="/about"><span>ⓘ</span> About &amp; API</a>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="sync-card"><span class="pulse"></span><span><b>Demo network</b><small>Simulated sensor feed</small></span></div>
+          <a class="export-link" href="/api/export-csv">↓ &nbsp; Export collection history</a>
+          <div class="profile"><span class="avatar">EC</span><span><b>City operations</b><small>Dispatcher workspace</small></span><span class="profile-menu">···</span></div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumb">Operations <span>/</span> <b>Overview</b></div>
+          <div class="top-actions">
+            <span class="live-pill"><i></i> LIVE DEMO</span>
+            <a class="quiet-button export-button" href="/api/export-csv" download="ecoroute_history.csv">↓ Export CSV</a>
+            <button class="icon-button" id="refresh-button" aria-label="Refresh dashboard">↻</button>
+            <div class="today-label" id="today-label"></div>
+          </div>
+        </header>
+
+        <section class="page-heading" id="overview">
+          <div>
+            <p class="eyebrow">CITY WASTE INTELLIGENCE</p>
+            <h1>Good morning, Dispatcher <span>✳</span></h1>
+            <p class="subheading">Your city at a glance. Smarter pickups start here.</p>
+          </div>
+          <button class="primary-button" id="plan-top-button"><span>＋</span> Plan a collection</button>
+        </section>
+
+        <div class="demo-notice"><span>ⓘ</span><span><b>Simulation environment</b> — readings and model metrics are demo data, not live device measurements.</span></div>
+
+        <section class="kpi-grid" aria-label="Network summary">
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon green-icon">⌖</span><span class="kpi-period">NETWORK</span></div><div class="kpi-value" id="kpi-bins">—</div><div class="kpi-caption">Bins monitored <span class="trend neutral">● online / registered</span></div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon orange-icon">⌁</span><span class="kpi-period">ATTENTION</span></div><div class="kpi-value" id="kpi-critical">—</div><div class="kpi-caption">Need collection <span class="trend warning">fill, gas or forecast</span></div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon red-icon">!</span><span class="kpi-period">ALERTS</span></div><div class="kpi-value" id="kpi-alerts">—</div><div class="kpi-caption">Active alerts <span class="trend neutral">network health</span></div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon blue-icon">↗</span><span class="kpi-period">LATEST PLAN</span></div><div class="kpi-value" id="kpi-distance">—</div><div class="kpi-caption">Planned distance <span class="trend neutral">straight-line estimate</span></div></article>
+        </section>
+
+        <section class="content-grid">
+          <article class="panel map-panel" id="bin-network">
+            <div class="panel-heading">
+              <div><p class="eyebrow">LIVE NETWORK</p><h2>Bin locations</h2></div>
+              <button class="quiet-button" id="register-toggle">＋ Add bin</button>
+            </div>
+            <form class="inline-form hidden" id="register-form">
+              <input name="device_id" placeholder="Device ID (e.g. BIN-025)" required maxlength="64">
+              <input name="zone" placeholder="Zone" value="Residential" required>
+              <input name="lat" placeholder="Latitude" type="number" step="any" value="17.3850" required>
+              <input name="lon" placeholder="Longitude" type="number" step="any" value="78.4867" required>
+              <button class="small-primary" type="submit">Register</button>
+            </form>
+            <div id="map" aria-label="Map showing waste bin locations"></div>
+            <div class="map-legend"><span><i class="legend-dot green-dot"></i> Normal</span><span><i class="legend-dot amber-dot"></i> Warning</span><span><i class="legend-dot red-dot"></i> Critical</span><span class="legend-note">○ markers shown at reported GPS position</span></div>
+          </article>
+
+          <article class="panel fill-panel">
+            <div class="panel-heading"><div><p class="eyebrow">CAPACITY MONITOR</p><h2>Fill levels</h2></div><span class="panel-select">All zones⌄</span></div>
+            <div class="chart-wrap"><canvas id="fill-chart" aria-label="Fill levels by bin"></canvas></div>
+            <div class="chart-footer"><span><i class="legend-dot amber-dot"></i> Collection threshold <b>70%</b></span><span id="chart-total">— bins</span></div>
+          </article>
+        </section>
+
+        <section class="content-grid lower-grid">
+          <article class="panel bins-panel">
+            <div class="panel-heading">
+              <div><p class="eyebrow">FIELD STATUS</p><h2>Bin activity</h2></div>
+              <div class="panel-tools"><select id="bin-filter" aria-label="Filter bins"><option value="all">All bins</option><option value="Critical">Critical</option><option value="Warning">Warning</option><option value="Normal">Normal</option></select><button class="quiet-button" id="view-all-button">View all</button></div>
+            </div>
+            <div class="table-scroll"><table><thead><tr><th>BIN / ZONE</th><th>FILL LEVEL</th><th>WEIGHT</th><th>STATUS</th><th>LAST SEEN</th><th></th></tr></thead><tbody id="bin-table"><tr><td colspan="6" class="empty-state">Loading bin network…</td></tr></tbody></table></div>
+          </article>
+
+          <article class="panel alerts-panel" id="alerts">
+            <div class="panel-heading"><div><p class="eyebrow">NEEDS ATTENTION</p><h2>Active alerts</h2></div><span class="alert-count" id="alert-count">0</span></div>
+            <div class="alert-list" id="alert-list"><div class="empty-state">Loading alerts…</div></div>
+          </article>
+        </section>
+
+        <section class="content-grid bottom-grid">
+          <article class="panel route-panel" id="route-planner">
+            <div class="panel-heading"><div><p class="eyebrow">DEMAND-BASED COLLECTION</p><h2>Route planner</h2></div><span class="mini-tag">CAPACITATED ROUTING</span></div>
+            <p class="panel-description">Build tours for bins above threshold, with a gas alarm, or forecast to fill before the shift ends.</p>
+            <form id="route-form" class="route-form">
+              <label>Trucks<input name="truck_count" type="number" min="1" max="20" value="2"></label>
+              <label>Capacity / truck<input name="capacity_kg" type="number" min="1" value="600"></label>
+              <label>Fill threshold<input name="fill_threshold" type="number" min="0" max="100" value="70"></label>
+              <button class="primary-button" type="submit">Optimize routes <span>↗</span></button>
+            </form>
+            <div id="route-result" class="route-result hidden"></div>
+          </article>
+          <article class="panel scan-panel" id="waste-scan">
+            <div class="panel-heading"><div><p class="eyebrow">MATERIAL SORTING</p><h2>Waste scan</h2></div><span class="scan-icon">◇</span></div>
+            <p class="panel-description">Upload an item photo. Train and place the Kaggle model in models_store to enable predictions; otherwise scans are saved as uncertain for manual sorting.</p>
+            <p class="classifier-status" id="classifier-status" role="status">Checking classifier…</p>
+            <form id="scan-form" class="scan-form">
+              <label class="upload-zone" for="scan-image"><span class="upload-icon">↑</span><b>Choose an image</b><small>JPG, PNG or WebP · up to 10 MB</small></label>
+              <input id="scan-image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp" required>
+              <button class="outline-button" type="submit">Analyze item</button>
+            </form>
+            <div id="scan-result" class="scan-result hidden"></div>
+          </article>
+        </section>
+
+        <footer class="footer"><span>EcoRoute AI <b>·</b> Smart collection operations</span><span>Fuel and CO₂ values are estimates · Road routing not connected</span></footer>
+      </main>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </div>
+  </body>
+</html>

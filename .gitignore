@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+backend/ecoroute.db
+*.sqlite3
+data/
+models_store/*.joblib
