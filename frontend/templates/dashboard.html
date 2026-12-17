@@ -123,6 +123,7 @@
           </article>
           <article class="panel scan-panel" id="waste-scan">
             <div class="panel-heading"><div><p class="eyebrow">MATERIAL SORTING</p><h2>Waste scan</h2></div><span class="scan-icon">◇</span></div>
+<<<<<<< HEAD
             <p class="panel-description">Choose a clear photo of one item. Review the model’s material estimate before sorting; uncertain scans always need a person.</p>
             <p class="classifier-status" id="classifier-status" role="status" aria-live="polite">Checking classifier…</p>
             <form id="scan-form" class="scan-form">
@@ -144,6 +145,16 @@
               </div>
             </form>
             <div id="scan-result" class="scan-result hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+=======
+            <p class="panel-description">Upload an item photo. Train and place the Kaggle model in models_store to enable predictions; otherwise scans are saved as uncertain for manual sorting.</p>
+            <p class="classifier-status" id="classifier-status" role="status">Checking classifier…</p>
+            <form id="scan-form" class="scan-form">
+              <label class="upload-zone" for="scan-image"><span class="upload-icon">↑</span><b>Choose an image</b><small>JPG, PNG or WebP · up to 10 MB</small></label>
+              <input id="scan-image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp" required>
+              <button class="outline-button" type="submit">Analyze item</button>
+            </form>
+            <div id="scan-result" class="scan-result hidden"></div>
+>>>>>>> origin/master
           </article>
         </section>
 

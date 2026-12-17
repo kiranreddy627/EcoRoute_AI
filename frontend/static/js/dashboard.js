@@ -1,9 +1,12 @@
 const state = { bins: [], alerts: [], map: null, markers: [], chart: null, latestPlan: null, city: "" };
 const $ = (selector) => document.querySelector(selector);
+<<<<<<< HEAD
 const MAX_SCAN_BYTES = 10 * 1024 * 1024;
 const SCAN_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 let selectedScanFile = null;
 let scanPreviewUrl = null;
+=======
+>>>>>>> origin/master
 
 function showToast(message, isError = false) {
   const toast = $("#toast");
@@ -170,6 +173,7 @@ function renderRoute(plan) {
   }
 }
 
+<<<<<<< HEAD
 function setScanFeedback(message, isError = false) {
   const feedback = $("#scan-feedback");
   feedback.textContent = message;
@@ -261,10 +265,13 @@ function renderScanResult(result) {
   });
 }
 
+=======
+>>>>>>> origin/master
 $("#today-label").textContent = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date());
 api("/api/health").then((health) => {
   const status = $("#classifier-status");
   if (health.waste_classifier_loaded) {
+<<<<<<< HEAD
     status.textContent = `Model ready · ${health.waste_classifier}`;
     status.classList.add("is-ready");
     status.classList.remove("unavailable");
@@ -278,6 +285,16 @@ api("/api/health").then((health) => {
   status.textContent = `Model status unavailable: ${error.message}`;
   status.classList.add("unavailable");
   status.classList.remove("is-ready");
+=======
+    status.textContent = `Classifier ready · ${health.waste_classifier}`;
+  } else {
+    status.textContent = "No trained classifier loaded. Restart after training the Kaggle model.";
+    status.classList.add("unavailable");
+  }
+}).catch((error) => {
+  $("#classifier-status").textContent = `Classifier status unavailable: ${error.message}`;
+  $("#classifier-status").classList.add("unavailable");
+>>>>>>> origin/master
 });
 $("#refresh-button").addEventListener("click", () => refreshDashboard().catch((error) => showToast(error.message, true)));
 $("#register-toggle").addEventListener("click", () => $("#register-form").classList.toggle("hidden"));
@@ -337,6 +354,7 @@ $("#plan-top-button").addEventListener("click", () => {
   $("#route-form").requestSubmit();
 });
 
+<<<<<<< HEAD
 const scanInput = $("#scan-image");
 const scanDropzone = $("#scan-dropzone");
 scanInput.addEventListener("change", () => selectScanFile(scanInput.files[0]));
@@ -359,10 +377,16 @@ scanDropzone.addEventListener("drop", (event) => {
   event.preventDefault();
   if ($("#scan-form").getAttribute("aria-busy") === "true") return;
   selectScanFile(event.dataTransfer.files[0], { clearInput: true });
+=======
+$("#scan-image").addEventListener("change", (event) => {
+  const file = event.target.files[0];
+  if (file) $(".upload-zone b").textContent = file.name;
+>>>>>>> origin/master
 });
 
 $("#scan-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+<<<<<<< HEAD
   const scanForm = event.currentTarget;
   if (!selectedScanFile || scanForm.getAttribute("aria-busy") === "true") return;
   setScanFeedback("");
@@ -387,6 +411,13 @@ $("#scan-form").addEventListener("submit", async (event) => {
     submitButton.disabled = !selectedScanFile;
     submitButton.innerHTML = '<span>Analyze image</span><span aria-hidden="true">↗</span>';
   }
+=======
+  try {
+    const result = await api("/api/classify", { method: "POST", body: new FormData(event.currentTarget) });
+    $("#scan-result").innerHTML = `<b>${escapeHtml(result.waste_class)}</b> · ${Math.round(result.confidence * 100)}% confidence · ${escapeHtml(result.compartment)}<br>${escapeHtml(result.model_name)} · ${escapeHtml(result.message)}`;
+    $("#scan-result").classList.remove("hidden");
+  } catch (error) { showToast(error.message, true); }
+>>>>>>> origin/master
 });
 
 document.addEventListener("click", async (event) => {

@@ -1,6 +1,9 @@
 import sqlite3
 from io import BytesIO
+<<<<<<< HEAD
 from pathlib import Path
+=======
+>>>>>>> origin/master
 from urllib.parse import parse_qs, urlparse
 
 from PIL import Image
@@ -237,6 +240,7 @@ def test_classification_without_trained_model_never_auto_sorts():
     assert response.json["confidence"] < 0.65
 
 
+<<<<<<< HEAD
 def test_classification_rejects_image_larger_than_10_mib():
     _app, client = make_client()
     upload = BytesIO(b"x" * (10 * 1024 * 1024 + 1))
@@ -251,6 +255,8 @@ def test_classification_rejects_image_larger_than_10_mib():
     assert response.json["error"] == "Image exceeds the 10 MB upload limit."
 
 
+=======
+>>>>>>> origin/master
 def test_classification_model_hook_maps_confident_waste_to_compartment():
     class Model:
         def predict(self, _image):
@@ -282,6 +288,7 @@ def test_classification_model_hook_maps_confident_waste_to_compartment():
     assert response.json["auto_sorted"] is True
 
 
+<<<<<<< HEAD
 def test_bundled_classifier_scans_and_saves_result():
     model_path = Path(__file__).resolve().parents[1] / "models_store" / "waste_classifier.joblib"
     app = create_app(
@@ -313,6 +320,8 @@ def test_bundled_classifier_scans_and_saves_result():
     assert response.json["scan"]["model_name"] == "KaggleWasteClassifier"
 
 
+=======
+>>>>>>> origin/master
 def test_kaggle_classifier_training_artifact_loads(tmp_path):
     dataset = tmp_path / "dataset"
     for label, color in (("plastic", "blue"), ("biological", "green")):
@@ -342,6 +351,7 @@ def test_kaggle_classifier_training_artifact_loads(tmp_path):
     assert app.test_client().get("/api/health").json["waste_classifier_loaded"] is True
 
 
+<<<<<<< HEAD
 def test_classifier_loads_after_training_without_restarting_app(tmp_path):
     model_path = tmp_path / "waste_classifier.joblib"
     dataset = tmp_path / "dataset"
@@ -379,6 +389,8 @@ def test_classifier_loads_after_training_without_restarting_app(tmp_path):
     assert response.json["model_name"] == "KaggleWasteClassifier"
 
 
+=======
+>>>>>>> origin/master
 def test_balanced_kaggle_categories_train_with_manual_review_labels(tmp_path):
     dataset = tmp_path / "dataset"
     categories = {

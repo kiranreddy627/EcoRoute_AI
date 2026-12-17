@@ -7,6 +7,7 @@ responsive operations dashboard.
 
 ## Run locally
 
+<<<<<<< HEAD
 The project supports Python 3.11, 3.12, and 3.13. Python 3.13 is the default
 in `.python-version`; it is not the only supported version. From PowerShell,
 open this project folder and install [uv](https://docs.astral.sh/uv/getting-started/installation/)
@@ -36,13 +37,22 @@ You can also use an already-installed Python 3.11-3.13 without uv:
 
 ```powershell
 py -3.12 -m venv .venv
+=======
+Requires Python 3.10 or newer.
+
+```powershell
+py -m venv .venv
+>>>>>>> origin/master
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python run.py
 ```
 
+<<<<<<< HEAD
 Replace `3.12` with the supported version installed on your system.
 
+=======
+>>>>>>> origin/master
 Open [http://127.0.0.1:5000](http://127.0.0.1:5000). The project overview and
 full internal API reference are available at [http://127.0.0.1:5000/about](http://127.0.0.1:5000/about).
 The first run creates
@@ -65,12 +75,17 @@ logic and persistence run locally. Set `ECOROUTE_SECRET_KEY` for deployments.
   Those metrics describe the generated data only and are not field performance.
 - **Waste classification:** JPG, PNG, and WebP uploads are validated and recorded.
   A `CNNModelHook` extension point accepts trained model predictions. Without a
+<<<<<<< HEAD
   compatible model artifact, scans are saved as `Uncertain` and never activate a
   sorter. The bundled joblib models were trained with scikit-learn 1.9.1, which
   is pinned in the dependency manifests because serialized estimators may not
   load across scikit-learn versions. If loading fails, the app logs the error and
   continues with manual review. Train the optional Kaggle image model using the
   instructions below.
+=======
+  model artifact, scans are saved as `Uncertain` and never activate a sorter.
+  Train the optional Kaggle image model using the instructions below.
+>>>>>>> origin/master
 - **Route planning:** Selects bins above the fill threshold, with a gas alarm, or
   forecast to fill during the shift; uses angular sweep grouping, nearest-neighbour
   tours, and 2-opt improvement under each truck's weight capacity. Distance uses
@@ -140,9 +155,13 @@ python run.py
 ```
 
 The training step writes `models_store/waste_classifier.joblib`; the app loads
+<<<<<<< HEAD
 it on startup and retries loading when the health endpoint or a scan is requested
 if training completed after startup. Refresh the dashboard after training to
 update its classifier status. E-waste maps to Hazardous / E-waste, organic maps to Wet-Organic,
+=======
+it on startup. E-waste maps to Hazardous / E-waste, organic maps to Wet-Organic,
+>>>>>>> origin/master
 and textile/trash map to Uncertain/manual review. The dataset is attributed to
 Damar Galih and is licensed CC BY 4.0; it also combines images from its listed
 source datasets. The model uses a held-out validation split and reports its
