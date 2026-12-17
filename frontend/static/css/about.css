@@ -1,0 +1,75 @@
+.about-main { padding-bottom: 30px; }
+.about-main .breadcrumb a { color: #78827c; text-decoration: none; }
+.about-main .breadcrumb a:hover, .about-footer a:hover { color: #24744d; }
+.about-dashboard-link { text-decoration: none; white-space: nowrap; }
+.about-hero { padding: 38px 0 25px; }
+.about-hero h1 { font-size: clamp(29px, 4vw, 43px); letter-spacing: -1.6px; }
+.about-hero > p:not(.eyebrow) { max-width: 720px; margin: 12px 0 17px; color: #718078; font-size: 13px; line-height: 1.8; }
+.about-tags { display: flex; flex-wrap: wrap; gap: 7px; }
+.about-tags span, .source-label { display: inline-block; border: 1px solid #e1ebe3; border-radius: 20px; padding: 6px 9px; color: #52745c; background: #f3f8f3; font-size: 9px; font-weight: 600; }
+.about-toc { display: flex; flex-wrap: wrap; gap: 7px; padding: 11px; border: 1px solid #e8ece8; border-radius: 9px; background: white; }
+.about-toc a { padding: 7px 9px; border-radius: 5px; color: #617068; text-decoration: none; font-size: 9px; }
+.about-toc a:hover { color: #276344; background: #edf6ef; }
+.about-section { padding: 30px 0 8px; scroll-margin-top: 20px; }
+.section-title { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.section-title > span { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 9px; color: #3c8257; background: #e9f4eb; font: 600 11px "Space Grotesk", sans-serif; }
+.section-title .eyebrow { margin: 0 0 4px; }
+.section-title h2 { margin: 0; font-size: 19px; letter-spacing: -.5px; }
+.about-section > p, .api-intro, .database-note { color: #718078; font-size: 11px; line-height: 1.8; }
+.about-cards { display: grid; gap: 12px; margin-top: 15px; }
+.about-cards.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.about-cards article, .source-card, .db-grid article { min-width: 0; border: 1px solid #e9eeea; border-radius: 9px; padding: 14px; background: #fff; }
+.about-card-icon { color: #48885f; font-size: 18px; }
+.about-cards h3, .source-card h3, .flow-list h3, .module-list h3 { margin: 8px 0 5px; color: #35433a; font: 600 13px "Space Grotesk", sans-serif; }
+.about-cards p, .source-card p, .flow-list p, .module-list p, .db-grid p { margin: 0; color: #7e8981; font-size: 10px; line-height: 1.75; }
+.flow-list, .module-list { display: grid; gap: 9px; }
+.flow-list article { display: flex; gap: 12px; padding: 12px; border: 1px solid #e9eeea; border-radius: 8px; background: #fff; }
+.flow-list article > b { display: grid; flex: 0 0 24px; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #34794f; background: #eaf5ec; font-size: 10px; }
+.flow-list h3 { margin: 1px 0 4px; }
+.notice-box { margin-top: 13px; border-left: 3px solid #d5a24c; border-radius: 4px; padding: 11px 13px; color: #796941; background: #fff9ed; font-size: 10px; line-height: 1.8; }
+.module-list article { padding: 13px 14px; border: 1px solid #e9eeea; border-radius: 8px; background: #fff; }
+.module-list article > div { display: flex; align-items: center; gap: 9px; margin-bottom: 5px; }
+.module-index { color: #4a8a5e; font: 600 10px "Space Grotesk", sans-serif; }
+.module-list h3 { margin: 0; }
+.source-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.source-card .source-label { margin-bottom: 5px; border: 0; padding: 5px 7px; font-size: 8px; letter-spacing: .5px; }
+.source-card p { margin: 8px 0; }
+.source-card a { color: #367a50; font-weight: 600; text-decoration: none; }
+.source-card a:hover { text-decoration: underline; }
+code { border-radius: 4px; padding: 2px 4px; color: #356044; background: #f1f5f1; font: 10px Consolas, "Courier New", monospace; overflow-wrap: anywhere; }
+pre { max-width: 100%; margin: 9px 0; overflow-x: auto; border: 1px solid #e6ece7; border-radius: 6px; padding: 11px; color: #e5eee7; background: #17271e; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre code { padding: 0; color: inherit; background: transparent; font-size: 9px; line-height: 1.75; }
+.api-intro { margin: -4px 0 12px; }
+.api-table-wrap { overflow-x: auto; border: 1px solid #e8ece8; border-radius: 8px; background: #fff; }
+.api-table { width: 100%; border-collapse: collapse; text-align: left; }
+.api-table th { padding: 10px; color: #7f8a82; background: #f8faf8; font-size: 8px; letter-spacing: .6px; }
+.api-table td { min-width: 120px; padding: 10px; border-top: 1px solid #eef1ee; color: #647068; font-size: 9px; line-height: 1.65; white-space: normal; vertical-align: top; }
+.api-table td:nth-child(2) { min-width: 185px; }
+.api-table td:nth-child(3) { min-width: 260px; }
+.api-table td:nth-child(4) { min-width: 190px; }
+.method { display: inline-block; min-width: 38px; border-radius: 4px; padding: 4px 5px; text-align: center; font-size: 8px; font-weight: 700; }
+.method.get { color: #367650; background: #eaf5ed; }
+.method.post { color: #956420; background: #fff4e0; }
+.example-title { margin: 17px 0 5px; color: #405047; font: 600 12px "Space Grotesk", sans-serif; }
+.db-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.db-grid article > code { font-weight: 700; }
+.db-grid p { margin-top: 7px; }
+.limits-list { margin: 0; padding-left: 18px; color: #718078; font-size: 10px; line-height: 1.9; }
+.limits-list li { padding: 3px 0 3px 2px; }
+.about-footer { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 22px; border-top: 1px solid #e8ece8; padding: 14px 0; color: #8d9790; font-size: 9px; }
+.about-footer a { color: #4c7957; text-decoration: none; }
+.about-footer a:first-of-type { margin-left: auto; }
+
+@media (max-width: 900px) {
+  .about-cards.three, .db-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .source-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .about-hero { padding: 25px 0 18px; }
+  .about-toc { gap: 2px; }
+  .about-toc a { padding: 6px; font-size: 8px; }
+  .about-cards.three, .db-grid { grid-template-columns: 1fr; }
+  .about-dashboard-link { padding: 8px; font-size: 8px; }
+  .about-footer { gap: 10px; }
+  .about-footer a:first-of-type { margin-left: 0; }
+}
