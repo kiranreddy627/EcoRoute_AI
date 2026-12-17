@@ -21,7 +21,11 @@ def create_app(test_config=None):
         SECRET_KEY=os.environ.get("ECOROUTE_SECRET_KEY") or os.urandom(32),
         SQLALCHEMY_DATABASE_URI=f"sqlite:///{database_path.as_posix()}",
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
+<<<<<<< HEAD
+        MAX_CONTENT_LENGTH=10 * 1024 * 1024 + 64 * 1024,
+=======
         MAX_CONTENT_LENGTH=10 * 1024 * 1024,
+>>>>>>> origin/master
         OFFLINE_AFTER_MINUTES=60,
         GAS_ALERT_PPM=1000,
         SEED_DEMO_DATA=True,
@@ -34,11 +38,27 @@ def create_app(test_config=None):
     if test_config:
         app.config.update(test_config)
     if app.config["CNN_MODEL_HOOK"] is None:
+<<<<<<< HEAD
+        try:
+            from backend.services.classification import load_kaggle_classifier
+
+            app.config["CNN_MODEL_HOOK"] = load_kaggle_classifier(
+                app.config["WASTE_MODEL_PATH"]
+            )
+        except Exception:
+            app.logger.exception(
+                "Could not load the waste classifier at %s; continuing without it. "
+                "Waste scans will require manual review.",
+                app.config["WASTE_MODEL_PATH"],
+            )
+            app.config["CNN_MODEL_HOOK"] = None
+=======
         from backend.services.classification import load_kaggle_classifier
 
         app.config["CNN_MODEL_HOOK"] = load_kaggle_classifier(
             app.config["WASTE_MODEL_PATH"]
         )
+>>>>>>> origin/master
     db.init_app(app)
 
     from backend.api import api, web

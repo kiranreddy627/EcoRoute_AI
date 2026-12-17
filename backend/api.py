@@ -22,13 +22,21 @@ from backend.models import (
     isoformat_utc,
     utc_now,
 )
+<<<<<<< HEAD
+from backend.services.classification import classify_image, load_kaggle_classifier
+=======
 from backend.services.classification import classify_image
+>>>>>>> origin/master
 from backend.services.prediction import estimate_fill_rate, predict_hours_to_full
 from backend.services.routing import GAS_ALERT_PPM, plan_routes
 
 api = Blueprint("api", __name__, url_prefix="/api")
 web = Blueprint("web", __name__)
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+<<<<<<< HEAD
+MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024
+=======
+>>>>>>> origin/master
 
 
 def _error(message, status):
@@ -113,6 +121,28 @@ def _serialize_bin(waste_bin):
     )
 
 
+<<<<<<< HEAD
+def _waste_classifier():
+    classifier = current_app.config.get("CNN_MODEL_HOOK")
+    if classifier is not None:
+        return classifier
+    model_path = Path(current_app.config["WASTE_MODEL_PATH"])
+    if not model_path.is_file():
+        return None
+    try:
+        classifier = load_kaggle_classifier(model_path)
+    except Exception:
+        current_app.logger.exception(
+            "Could not load the waste classifier at %s; scans will require manual review.",
+            model_path,
+        )
+        return None
+    current_app.config["CNN_MODEL_HOOK"] = classifier
+    return classifier
+
+
+=======
+>>>>>>> origin/master
 def _json_body():
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
@@ -137,7 +167,11 @@ def favicon():
 
 @api.get("/health")
 def health():
+<<<<<<< HEAD
+    classifier = _waste_classifier()
+=======
     classifier = current_app.config["CNN_MODEL_HOOK"]
+>>>>>>> origin/master
     return jsonify(
         {
             "status": "ok",
@@ -372,6 +406,14 @@ def classify():
     extension = Path(upload.filename).suffix.lower()
     if extension not in ALLOWED_IMAGE_EXTENSIONS:
         return _error("Supported image types are JPG, PNG, and WebP.", 400)
+<<<<<<< HEAD
+    upload.stream.seek(0, 2)
+    image_size = upload.stream.tell()
+    upload.stream.seek(0)
+    if image_size > MAX_IMAGE_UPLOAD_BYTES:
+        return _error("Image exceeds the 10 MB upload limit.", 413)
+=======
+>>>>>>> origin/master
     try:
         image = Image.open(upload.stream)
         if image.width * image.height > 20_000_000:
@@ -389,7 +431,11 @@ def classify():
         waste_bin = db.session.get(Bin, int(bin_value))
         if waste_bin is None:
             return _error("Bin not found.", 404)
+<<<<<<< HEAD
+    hook = _waste_classifier()
+=======
     hook = current_app.config.get("CNN_MODEL_HOOK")
+>>>>>>> origin/master
     try:
         result = classify_image(image, model_hook=hook)
     except ValueError as error:

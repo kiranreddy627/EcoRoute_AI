@@ -1,5 +1,12 @@
 const state = { bins: [], alerts: [], map: null, markers: [], chart: null, latestPlan: null, city: "" };
 const $ = (selector) => document.querySelector(selector);
+<<<<<<< HEAD
+const MAX_SCAN_BYTES = 10 * 1024 * 1024;
+const SCAN_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
+let selectedScanFile = null;
+let scanPreviewUrl = null;
+=======
+>>>>>>> origin/master
 
 function showToast(message, isError = false) {
   const toast = $("#toast");
@@ -166,10 +173,119 @@ function renderRoute(plan) {
   }
 }
 
+<<<<<<< HEAD
+function setScanFeedback(message, isError = false) {
+  const feedback = $("#scan-feedback");
+  feedback.textContent = message;
+  feedback.classList.toggle("error", isError);
+  feedback.classList.toggle("hidden", !message);
+}
+
+function resetScanSelection({ clearInput = true, clearResult = true } = {}) {
+  selectedScanFile = null;
+  if (clearInput) $("#scan-image").value = "";
+  if (scanPreviewUrl) URL.revokeObjectURL(scanPreviewUrl);
+  scanPreviewUrl = null;
+  $("#scan-preview-image").removeAttribute("src");
+  $("#scan-file-preview").classList.add("hidden");
+  $("#scan-dropzone").classList.remove("drag-over", "has-file", "hidden");
+  $("#scan-submit").disabled = true;
+  if (clearResult) {
+    $("#scan-result").classList.add("hidden");
+    $("#scan-result").replaceChildren();
+  }
+}
+
+function selectScanFile(file, { clearInput = false } = {}) {
+  if ($("#scan-form").getAttribute("aria-busy") === "true") return;
+  resetScanSelection({ clearInput });
+  setScanFeedback("");
+  if (!file) return;
+
+  const extension = `.${file.name.split(".").pop().toLowerCase()}`;
+  if (!SCAN_EXTENSIONS.has(extension)) {
+    $("#scan-image").value = "";
+    setScanFeedback("Choose a JPG, PNG or WebP image.");
+    return;
+  }
+  if (!file.size) {
+    $("#scan-image").value = "";
+    setScanFeedback("That image is empty. Choose another file.");
+    return;
+  }
+  if (file.size > MAX_SCAN_BYTES) {
+    $("#scan-image").value = "";
+    setScanFeedback("This image is larger than 10 MB. Choose a smaller file.");
+    return;
+  }
+
+  selectedScanFile = file;
+  scanPreviewUrl = URL.createObjectURL(file);
+  $("#scan-preview-image").src = scanPreviewUrl;
+  $("#scan-file-name").textContent = file.name;
+  $("#scan-file-size").textContent = file.size < 1024 * 1024
+    ? `${Math.max(1, Math.round(file.size / 1024))} KB · Ready to analyze`
+    : `${(file.size / (1024 * 1024)).toFixed(1)} MB · Ready to analyze`;
+  $("#scan-dropzone").classList.remove("drag-over");
+  $("#scan-dropzone").classList.add("has-file");
+  $("#scan-dropzone").classList.add("hidden");
+  $("#scan-file-preview").classList.remove("hidden");
+  $("#scan-submit").disabled = false;
+  $("#scan-result").classList.add("hidden");
+  $("#scan-result").replaceChildren();
+}
+
+function renderScanResult(result) {
+  const confidence = Math.max(0, Math.min(100, Math.round(Number(result.confidence) * 100) || 0));
+  const needsReview = result.manual_sort_required;
+  const scanId = result.scan && result.scan.id ? ` · Scan #${escapeHtml(result.scan.id)}` : "";
+  const output = $("#scan-result");
+  output.classList.toggle("needs-review", needsReview);
+  output.innerHTML = `
+    <div class="scan-result-heading">
+      <div><span class="scan-result-kicker">SAVED PREDICTION${scanId}</span><h3>${escapeHtml(result.waste_class)}</h3></div>
+      <span class="scan-review-badge ${needsReview ? "review" : "confident"}">${needsReview ? "Manual review" : "Confidence passed"}</span>
+    </div>
+    <div class="scan-confidence">
+      <div class="scan-confidence-label"><span>Model confidence</span><b>${confidence}%</b></div>
+      <div class="scan-confidence-track" role="meter" aria-label="Model confidence" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${confidence}"><span style="width:${confidence}%"></span></div>
+    </div>
+    <div class="scan-result-details">
+      <div><small>Suggested destination</small><b>${escapeHtml(result.compartment)}</b></div>
+      <div><small>Classifier</small><b>${escapeHtml(result.model_name)}</b></div>
+    </div>
+    <p class="scan-result-message">${escapeHtml(result.message)}</p>
+    <button id="scan-again" class="scan-again-button" type="button">Scan another item <span aria-hidden="true">↻</span></button>
+  `;
+  output.classList.remove("hidden");
+  $("#scan-again").addEventListener("click", () => {
+    setScanFeedback("");
+    resetScanSelection();
+    $("#scan-image").focus();
+  });
+}
+
+=======
+>>>>>>> origin/master
 $("#today-label").textContent = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date());
 api("/api/health").then((health) => {
   const status = $("#classifier-status");
   if (health.waste_classifier_loaded) {
+<<<<<<< HEAD
+    status.textContent = `Model ready · ${health.waste_classifier}`;
+    status.classList.add("is-ready");
+    status.classList.remove("unavailable");
+  } else {
+    status.textContent = "Model unavailable · scans can still be saved for manual review.";
+    status.classList.add("unavailable");
+    status.classList.remove("is-ready");
+  }
+}).catch((error) => {
+  const status = $("#classifier-status");
+  status.textContent = `Model status unavailable: ${error.message}`;
+  status.classList.add("unavailable");
+  status.classList.remove("is-ready");
+=======
     status.textContent = `Classifier ready · ${health.waste_classifier}`;
   } else {
     status.textContent = "No trained classifier loaded. Restart after training the Kaggle model.";
@@ -178,6 +294,7 @@ api("/api/health").then((health) => {
 }).catch((error) => {
   $("#classifier-status").textContent = `Classifier status unavailable: ${error.message}`;
   $("#classifier-status").classList.add("unavailable");
+>>>>>>> origin/master
 });
 $("#refresh-button").addEventListener("click", () => refreshDashboard().catch((error) => showToast(error.message, true)));
 $("#register-toggle").addEventListener("click", () => $("#register-form").classList.toggle("hidden"));
@@ -237,18 +354,70 @@ $("#plan-top-button").addEventListener("click", () => {
   $("#route-form").requestSubmit();
 });
 
+<<<<<<< HEAD
+const scanInput = $("#scan-image");
+const scanDropzone = $("#scan-dropzone");
+scanInput.addEventListener("change", () => selectScanFile(scanInput.files[0]));
+$("#scan-remove-image").addEventListener("click", () => {
+  setScanFeedback("");
+  resetScanSelection();
+  scanInput.focus();
+});
+["dragenter", "dragover"].forEach((eventName) => {
+  scanDropzone.addEventListener(eventName, (event) => {
+    event.preventDefault();
+    scanDropzone.classList.add("drag-over");
+  });
+});
+scanDropzone.addEventListener("dragleave", (event) => {
+  event.preventDefault();
+  if (!scanDropzone.contains(event.relatedTarget)) scanDropzone.classList.remove("drag-over");
+});
+scanDropzone.addEventListener("drop", (event) => {
+  event.preventDefault();
+  if ($("#scan-form").getAttribute("aria-busy") === "true") return;
+  selectScanFile(event.dataTransfer.files[0], { clearInput: true });
+=======
 $("#scan-image").addEventListener("change", (event) => {
   const file = event.target.files[0];
   if (file) $(".upload-zone b").textContent = file.name;
+>>>>>>> origin/master
 });
 
 $("#scan-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+<<<<<<< HEAD
+  const scanForm = event.currentTarget;
+  if (!selectedScanFile || scanForm.getAttribute("aria-busy") === "true") return;
+  setScanFeedback("");
+  $("#scan-result").classList.add("hidden");
+  scanForm.setAttribute("aria-busy", "true");
+  const submitButton = $("#scan-submit");
+  submitButton.disabled = true;
+  scanInput.disabled = true;
+  $("#scan-remove-image").disabled = true;
+  submitButton.innerHTML = '<span class="scan-spinner" aria-hidden="true"></span><span>Analyzing…</span>';
+  const formData = new FormData();
+  formData.append("image", selectedScanFile, selectedScanFile.name);
+  try {
+    const result = await api("/api/classify", { method: "POST", body: formData });
+    renderScanResult(result);
+  } catch (error) {
+    setScanFeedback(error.message, true);
+  } finally {
+    scanForm.setAttribute("aria-busy", "false");
+    scanInput.disabled = false;
+    $("#scan-remove-image").disabled = false;
+    submitButton.disabled = !selectedScanFile;
+    submitButton.innerHTML = '<span>Analyze image</span><span aria-hidden="true">↗</span>';
+  }
+=======
   try {
     const result = await api("/api/classify", { method: "POST", body: new FormData(event.currentTarget) });
     $("#scan-result").innerHTML = `<b>${escapeHtml(result.waste_class)}</b> · ${Math.round(result.confidence * 100)}% confidence · ${escapeHtml(result.compartment)}<br>${escapeHtml(result.model_name)} · ${escapeHtml(result.message)}`;
     $("#scan-result").classList.remove("hidden");
   } catch (error) { showToast(error.message, true); }
+>>>>>>> origin/master
 });
 
 document.addEventListener("click", async (event) => {

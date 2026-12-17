@@ -1,5 +1,9 @@
 import sqlite3
 from io import BytesIO
+<<<<<<< HEAD
+from pathlib import Path
+=======
+>>>>>>> origin/master
 from urllib.parse import parse_qs, urlparse
 
 from PIL import Image
@@ -236,6 +240,23 @@ def test_classification_without_trained_model_never_auto_sorts():
     assert response.json["confidence"] < 0.65
 
 
+<<<<<<< HEAD
+def test_classification_rejects_image_larger_than_10_mib():
+    _app, client = make_client()
+    upload = BytesIO(b"x" * (10 * 1024 * 1024 + 1))
+
+    response = client.post(
+        "/api/classify",
+        data={"image": (upload, "large.png")},
+        content_type="multipart/form-data",
+    )
+
+    assert response.status_code == 413
+    assert response.json["error"] == "Image exceeds the 10 MB upload limit."
+
+
+=======
+>>>>>>> origin/master
 def test_classification_model_hook_maps_confident_waste_to_compartment():
     class Model:
         def predict(self, _image):
@@ -267,6 +288,40 @@ def test_classification_model_hook_maps_confident_waste_to_compartment():
     assert response.json["auto_sorted"] is True
 
 
+<<<<<<< HEAD
+def test_bundled_classifier_scans_and_saves_result():
+    model_path = Path(__file__).resolve().parents[1] / "models_store" / "waste_classifier.joblib"
+    app = create_app(
+        {
+            "TESTING": True,
+            "SQLALCHEMY_DATABASE_URI": "sqlite://",
+            "SEED_DEMO_DATA": False,
+            "WASTE_MODEL_PATH": str(model_path),
+        }
+    )
+    client = app.test_client()
+    image = Image.new("RGB", (160, 160), color=(38, 132, 72))
+    upload = BytesIO()
+    image.save(upload, format="PNG")
+    upload.seek(0)
+
+    response = client.post(
+        "/api/classify",
+        data={"image": (upload, "sample.png")},
+        content_type="multipart/form-data",
+    )
+
+    assert response.status_code == 201
+    assert response.json["model_name"] == "KaggleWasteClassifier"
+    assert 0 <= response.json["confidence"] <= 1
+    assert response.json["manual_sort_required"] is (
+        not response.json["auto_sorted"]
+    )
+    assert response.json["scan"]["model_name"] == "KaggleWasteClassifier"
+
+
+=======
+>>>>>>> origin/master
 def test_kaggle_classifier_training_artifact_loads(tmp_path):
     dataset = tmp_path / "dataset"
     for label, color in (("plastic", "blue"), ("biological", "green")):
@@ -296,6 +351,46 @@ def test_kaggle_classifier_training_artifact_loads(tmp_path):
     assert app.test_client().get("/api/health").json["waste_classifier_loaded"] is True
 
 
+<<<<<<< HEAD
+def test_classifier_loads_after_training_without_restarting_app(tmp_path):
+    model_path = tmp_path / "waste_classifier.joblib"
+    dataset = tmp_path / "dataset"
+    app = create_app(
+        {
+            "TESTING": True,
+            "SQLALCHEMY_DATABASE_URI": "sqlite://",
+            "SEED_DEMO_DATA": False,
+            "WASTE_MODEL_PATH": str(model_path),
+        }
+    )
+    client = app.test_client()
+    assert client.get("/api/health").json["waste_classifier_loaded"] is False
+
+    for label, color in (("plastic", "blue"), ("biological", "green")):
+        folder = dataset / label
+        folder.mkdir(parents=True)
+        for index in range(6):
+            Image.new("RGB", (20 + index, 20 + index), color=color).save(
+                folder / f"{index}.png"
+            )
+    train(dataset, model_path, max_per_class=6)
+
+    assert client.get("/api/health").json["waste_classifier_loaded"] is True
+    image = Image.new("RGB", (32, 32), color="green")
+    upload = BytesIO()
+    image.save(upload, format="PNG")
+    upload.seek(0)
+    response = client.post(
+        "/api/classify",
+        data={"image": (upload, "food.png")},
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 201
+    assert response.json["model_name"] == "KaggleWasteClassifier"
+
+
+=======
+>>>>>>> origin/master
 def test_balanced_kaggle_categories_train_with_manual_review_labels(tmp_path):
     dataset = tmp_path / "dataset"
     categories = {

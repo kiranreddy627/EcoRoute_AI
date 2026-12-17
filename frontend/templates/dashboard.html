@@ -123,6 +123,29 @@
           </article>
           <article class="panel scan-panel" id="waste-scan">
             <div class="panel-heading"><div><p class="eyebrow">MATERIAL SORTING</p><h2>Waste scan</h2></div><span class="scan-icon">◇</span></div>
+<<<<<<< HEAD
+            <p class="panel-description">Choose a clear photo of one item. Review the model’s material estimate before sorting; uncertain scans always need a person.</p>
+            <p class="classifier-status" id="classifier-status" role="status" aria-live="polite">Checking classifier…</p>
+            <form id="scan-form" class="scan-form">
+              <label class="upload-zone" id="scan-dropzone" for="scan-image">
+                <span class="upload-icon" aria-hidden="true">↑</span>
+                <span class="upload-copy"><b>Drop an image here or browse</b><small>One item · JPG, PNG or WebP · up to 10 MB</small></span>
+                <span class="upload-action">Browse files</span>
+                <input id="scan-image" class="scan-file-input" name="image" type="file" accept=".jpg,.jpeg,.png,.webp" aria-label="Choose a waste item image" aria-describedby="scan-guidance" aria-required="true">
+              </label>
+              <div id="scan-file-preview" class="scan-file-preview hidden">
+                <img id="scan-preview-image" alt="Preview of the selected waste item">
+                <div class="scan-file-copy"><b id="scan-file-name"></b><small id="scan-file-size"></small></div>
+                <button id="scan-remove-image" class="scan-remove-button" type="button" aria-label="Remove selected image">×</button>
+              </div>
+              <p class="scan-guidance" id="scan-guidance">A single, well-lit item photo gives the clearest estimate.</p>
+              <div class="scan-actions">
+                <p id="scan-feedback" class="scan-feedback hidden" role="alert" aria-live="assertive"></p>
+                <button id="scan-submit" class="scan-submit-button" type="submit" disabled><span>Analyze image</span><span aria-hidden="true">↗</span></button>
+              </div>
+            </form>
+            <div id="scan-result" class="scan-result hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+=======
             <p class="panel-description">Upload an item photo. Train and place the Kaggle model in models_store to enable predictions; otherwise scans are saved as uncertain for manual sorting.</p>
             <p class="classifier-status" id="classifier-status" role="status">Checking classifier…</p>
             <form id="scan-form" class="scan-form">
@@ -131,6 +154,7 @@
               <button class="outline-button" type="submit">Analyze item</button>
             </form>
             <div id="scan-result" class="scan-result hidden"></div>
+>>>>>>> origin/master
           </article>
         </section>
 
